@@ -1,0 +1,63 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
+
+:root {
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  color: #23332f;
+  background: #e9f2ec;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+
+  --ink: #20372e;
+  --muted: #84968c;
+  --green: #23815e;
+  --green-dark: #15583f;
+  --mint: #e5f4e9;
+  --line: #e5eee7;
+  --surface-shadow: 0 24px 70px rgba(31, 72, 48, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-width: 320px;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 9% 12%, rgba(183, 223, 194, 0.5), transparent 30%),
+    radial-gradient(ellipse at 92% 84%, rgba(190, 225, 203, 0.4), transparent 32%),
+    #e9f2ec;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(37, 143, 102, 0.3);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: #fff;
+  background: #278667;
+}
