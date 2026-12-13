@@ -1,5 +1,4 @@
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-
+export const API_URL = import.meta.env.VITE_API_URL || "https://whatsapp-clone-1-juu3.onrender.com/";
 export async function apiRequest(path, { token, ...options } = {}) {
   const headers = new Headers(options.headers);
 
