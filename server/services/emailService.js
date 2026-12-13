@@ -1,6 +1,5 @@
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
-import nodemailer from "nodemailer";
+
+import { Resend } from "resend";
 
 export class EmailDeliveryError extends Error {
   constructor(message, statusCode = 503) {
@@ -10,60 +9,58 @@ export class EmailDeliveryError extends Error {
 }
 
 export const isEmailConfigured = () => {
-  const port = Number(process.env.SMTP_PORT);
-  return Boolean(
-    process.env.SMTP_HOST?.trim() &&
-      process.env.SMTP_USER?.trim() &&
-      process.env.SMTP_PASS?.trim() &&
-      Number.isInteger(port) &&
-      port > 0,
-  );
+  return Boolean(process.env.RESEND_API_KEY?.trim());
 };
 
 export const sendEmailCode = async ({ email, code, purpose }) => {
   if (!isEmailConfigured()) {
-    throw new EmailDeliveryError(
-      "Email delivery is not configured. Add SMTP_HOST, SMTP_PORT, SMTP_USER, and SMTP_PASS to server/.env.",
-    );
+    throw new EmailDeliveryError("Resend API key is missing.", 503);
   }
 
-  const port = Number(process.env.SMTP_PORT);
-  const host = process.env.SMTP_HOST.trim();
-  const user = process.env.SMTP_USER.trim();
-  const enteredPassword = process.env.SMTP_PASS.trim();
-  const pass =
-    host.toLowerCase() === "smtp.gmail.com"
-      ? enteredPassword.replace(/\s+/g, "")
-      : enteredPassword;
-  const ipFamily = isIP(host);
-  const addresses = ipFamily ? [{ address: host, family: ipFamily }] : await lookup(host, { all: true });
-  const serverAddress =
-    addresses.find((address) => address.family === 4) || addresses[0];
-  if (!serverAddress?.address) {
-    throw new EmailDeliveryError("Could not resolve the SMTP server.", 502);
-  }
+  const resend = new Resend(process.env.RESEND_API_KEY.trim());
 
-  const transporter = nodemailer.createTransport({
-    host: serverAddress.address,
-    port,
-    secure: process.env.SMTP_SECURE?.trim().toLowerCase() === "true" || port === 465,
-    tls: ipFamily ? undefined : { servername: host },
-    auth: {
-      user,
-      pass,
-    },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
-  });
   const isPasswordReset = purpose === "password-reset";
-  const action = isPasswordReset ? "reset your password" : "verify your email";
+  const action = isPasswordReset
+    ? "reset your password"
+    : "verify your email";
 
-  await transporter.sendMail({
-    from: process.env.SMTP_FROM?.trim() || user,
-    to: email,
-    subject: isPasswordReset ? "Your WhatsUp password reset code" : "Verify your WhatsUp email",
-    text: `Use this code to ${action}: ${code}. The code expires in 10 minutes. If you did not request it, you can ignore this email.`,
-    html: `<p>Use this code to ${action}:</p><p style="font-size:28px;font-weight:700;letter-spacing:8px">${code}</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p>`,
-  });
+  const from =
+    process.env.RESEND_FROM?.trim() ||
+    "WhatsApp Clone <onboarding@resend.dev>";
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from,
+      to: [email],
+      subject: isPasswordReset
+        ? "Your WhatsApp Clone password reset code"
+        : "Verify your WhatsApp Clone email",
+      text: `Use this code to ${action}: ${code}. The code expires in 10 minutes.`,
+      html: `
+        <div style="font-family:Arial,sans-serif;padding:20px">
+          <h2>WhatsApp Clone</h2>
+          <p>Use this code to ${action}:</p>
+          <h1 style="letter-spacing:8px">${code}</h1>
+          <p>This code expires in 10 minutes.</p>
+          <p>If you did not request this, ignore this email.</p>
+        </div>
+      `,
+    });
+
+    if (error) {
+      console.error("Resend delivery error:", error.message);
+      throw new EmailDeliveryError(error.message, 502);
+    }
+
+    console.log("Email sent successfully:", data?.id);
+    return data;
+  } catch (error) {
+    console.error("Email delivery failed:", error.message);
+
+    if (error instanceof EmailDeliveryError) {
+      throw error;
+    }
+
+    throw new EmailDeliveryError("Email delivery failed.", 502);
+  }
 };
